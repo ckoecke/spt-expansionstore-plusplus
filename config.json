@@ -1,0 +1,33 @@
+{
+  "offers": [
+    { "reputation": 1, "price": 500 }
+  ],
+  "btrTrunks": [
+    { "columns": 8, "rows": 5, "price": 500 },
+    { "columns": 8, "rows": 8, "price": 1000 },
+    { "columns": 8, "rows": 10, "price": 1500 }
+  ],
+  "skills": [
+    { "skill": "CovertMovement", "levels": 1, "price": 500 },
+    { "skill": "Strength", "levels": 1, "price": 500 },
+    { "skill": "Endurance", "levels": 1, "price": 500 },
+    { "skill": "Charisma", "levels": 1, "price": 500 },
+    { "skill": "MagDrills", "levels": 1, "price": 500 }
+  ],
+  "league": [
+    { "name": "MC Black shirt", "id": "6a3d258c49fe4bef39034610", "price": 900 },
+    { "name": "Tactical shorts", "id": "6a3d251ed055f047a20fff5f", "price": 700 },
+    { "name": "KA-BAR USMC Fighter knife", "id": "6a3935772db31ca1c800fe26", "price": 800 },
+    { "name": "Double dogtag", "id": "6a354c14bc8aada00006655f", "price": 600 },
+    { "name": "Red accent walls", "id": "6a3bb5add4f941ec040cc3d9", "price": 600 },
+    { "name": "Wedge target", "id": "6a3575e125f478c7a20f613d", "price": 300 },
+    { "name": "Going Dark poster", "id": "6a42642fef6f4bbe8c0ccd4f", "price": 200 },
+    { "name": "Conductor Bas-Relief", "id": "6a91b64352bb89bd3602742f", "price": 500 },
+    { "name": "Ascended Bas-Relief", "id": "6a91b61314210be75a0260db", "price": 400 },
+    { "name": "Reborn Bas-Relief", "id": "6a91b5d5ca420f299d08e325", "price": 300 },
+    { "name": "Ruthless Bas-Relief", "id": "6a91b58214210be75a0260d8", "price": 250 },
+    { "name": "Veteran Bas-Relief", "id": "6a91b5142f7e57600b0a4ccc", "price": 200 },
+    { "name": "Survivor Bas-Relief", "id": "6a91b4e323415d3f520ba458", "price": 150 },
+    { "name": "Recruit Bas-Relief", "id": "6a91b07d0265fb6a1f061a8a", "price": 100 }
+  ]
+}

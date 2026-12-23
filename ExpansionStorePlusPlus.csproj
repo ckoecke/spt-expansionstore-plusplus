@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ExpansionStorePlusPlus</AssemblyName>
+    <RootNamespace>ExpansionStorePlusPlus</RootNamespace>
+    <Version>1.0.0</Version>
+    <!-- Keeps the path of the build folder out of the DLL -->
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Root of the SPT 5.0 installation; override with -p:SptDir=... -->
+    <SptDir Condition="'$(SptDir)' == ''">H:\SPT5_0</SptDir>
+    <ServerDir>$(SptDir)\SPT_Runtime</ServerDir>
+    <PackageRoot>$(MSBuildProjectDirectory)\dist\ExpansionStorePlusPlus-$(Version)</PackageRoot>
+    <PackageMod>$(PackageRoot)\SPT_Runtime\user\mods\ExpansionStorePlusPlus</PackageMod>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="bin\**;obj\**;dist\**;client\**" />
+    <Reference Include="$(ServerDir)\0Harmony.dll" Private="false" />
+    <Reference Include="$(ServerDir)\SemanticVersioning.dll" Private="false" />
+    <Reference Include="$(ServerDir)\SPTarkov.Common.dll" Private="false" />
+    <Reference Include="$(ServerDir)\SPTarkov.DI.dll" Private="false" />
+    <Reference Include="$(ServerDir)\SPTarkov.Reflection.dll" Private="false" />
+    <Reference Include="$(ServerDir)\SPTarkov.Server.Core.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Release builds produce an installable folder and ZIP in dist. Nothing is installed automatically. -->
+  <Target Name="Package" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <PackageImages Include="images\*.*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PackageRoot)" />
+    <Copy SourceFiles="$(TargetPath);config.json;LICENSE" DestinationFolder="$(PackageMod)" />
+    <MSBuild Projects="client\ExpansionStorePlusPlus.Client.csproj" Targets="Restore" Properties="SptDir=$(SptDir);RestoreId=client" />
+    <MSBuild Projects="client\ExpansionStorePlusPlus.Client.csproj" Targets="Build" Properties="Configuration=Release;SptDir=$(SptDir)" />
+    <Copy SourceFiles="client\bin\Release\ExpansionStorePlusPlus.Client.dll" DestinationFolder="$(PackageRoot)\BepInEx\plugins\ExpansionStorePlusPlus" />
+    <Copy SourceFiles="@(PackageImages)" DestinationFolder="$(PackageMod)\images" />
+    <ZipDirectory SourceDirectory="$(PackageRoot)" DestinationFile="$(PackageRoot).zip" Overwrite="true" />
+  </Target>
+</Project>

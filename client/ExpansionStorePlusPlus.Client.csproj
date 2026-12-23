@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ExpansionStorePlusPlus.Client</AssemblyName>
+    <RootNamespace>ExpansionStorePlusPlus.Client</RootNamespace>
+    <Version>1.0.0</Version>
+    <!-- Keeps the path of the build folder out of the DLL -->
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SptDir Condition="'$(SptDir)' == ''">H:\SPT5_0</SptDir>
+    <InteropDir>$(SptDir)\BepInEx\interop</InteropDir>
+  </PropertyGroup>
+
+  <!-- BepInEx writes the interop assemblies on the first game start -->
+  <ItemGroup>
+    <Reference Include="$(InteropDir)\*.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(SptDir)\BepInEx\plugins\sptushonka\SPTushonka.Common.dll" Private="false" />
+  </ItemGroup>
+</Project>
