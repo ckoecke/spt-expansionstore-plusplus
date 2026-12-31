@@ -56,7 +56,7 @@ internal static class ShopPatches
             return true;
         }
 
-        __result = _shop.OwnsTrunk(sessionId, offer.Id.ToString());
+        __result = _shop.OwnsTrunk(sessionId, offer.Id.ToString()) || _shop.OwnsEdition(sessionId, offer.Id.ToString());
         return false;
     }
 

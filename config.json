@@ -14,6 +14,12 @@
     { "skill": "Charisma", "levels": 1, "price": 500 },
     { "skill": "MagDrills", "levels": 1, "price": 500 }
   ],
+  "editions": [
+    { "edition": "LeftBehind", "price": 1500 },
+    { "edition": "PrepareForEscape", "price": 3000 },
+    { "edition": "EdgeOfDarkness", "price": 6000 },
+    { "edition": "Unheard", "price": 10000 }
+  ],
   "league": [
     { "name": "MC Black shirt", "id": "6a3d258c49fe4bef39034610", "price": 900 },
     { "name": "Tactical shorts", "id": "6a3d251ed055f047a20fff5f", "price": 700 },

@@ -18,7 +18,7 @@ using SPTarkov.Server.Core.Utils;
 
 namespace ExpansionStorePlusPlus;
 
-/// <summary>Sells Fence reputation, bigger BTR trunks and skill levels for TarCoins, following the steps of the shop's own purchase.</summary>
+/// <summary>Sells Fence reputation, bigger BTR trunks, skill levels and game editions for TarCoins, following the steps of the shop's own purchase.</summary>
 [Injectable(InjectionType.Singleton)]
 public sealed class ExtraShopService(
     ISptLogger<ExtraShopService> logger,
@@ -28,7 +28,8 @@ public sealed class ExtraShopService(
     NotificationSendHelper notifications,
     TraderConfig traderConfig,
     GlobalTable globals,
-    HttpResponseUtil http
+    HttpResponseUtil http,
+    GameEditions editions
 )
 {
     private sealed record Unsigned(MongoId SessionId, string OfferId);
@@ -36,6 +37,7 @@ public sealed class ExtraShopService(
     private readonly Dictionary<string, FenceOfferConfig> _offers = [];
     private readonly Dictionary<string, BtrTrunkConfig> _trunks = [];
     private readonly Dictionary<string, SkillConfig> _skills = [];
+    private readonly Dictionary<string, EditionConfig> _editions = [];
     private readonly List<LeagueReward> _league = [];
     private readonly ConcurrentDictionary<string, Unsigned> _unsigned = new();
     private readonly Lock _purchaseLock = new();
@@ -55,12 +57,18 @@ public sealed class ExtraShopService(
 
     public bool Sells(string? offerId)
     {
-        return offerId is not null && (_offers.ContainsKey(offerId) || _trunks.ContainsKey(offerId) || _skills.ContainsKey(offerId));
+        return offerId is not null
+            && (_offers.ContainsKey(offerId) || _trunks.ContainsKey(offerId) || _skills.ContainsKey(offerId) || _editions.ContainsKey(offerId));
     }
 
     public void RegisterSkill(string offerId, SkillConfig skill)
     {
         _skills[offerId] = skill;
+    }
+
+    public void RegisterEdition(string offerId, EditionConfig edition)
+    {
+        _editions[offerId] = edition;
     }
 
     public void RegisterLeague(IEnumerable<LeagueReward> rewards)
@@ -99,6 +107,12 @@ public sealed class ExtraShopService(
     public bool OwnsTrunk(MongoId sessionId, string offerId)
     {
         return _trunks.TryGetValue(offerId, out var trunk) && OwnedTrunks(sessionId).Any(owned => owned.Covers(trunk));
+    }
+
+    /// <summary>An edition includes the smaller ones. Read from the profile, so one picked in the launcher counts too.</summary>
+    public bool OwnsEdition(MongoId sessionId, string offerId)
+    {
+        return _editions.TryGetValue(offerId, out var edition) && editions.Current(sessionId) >= edition.Edition;
     }
 
     /// <summary>
@@ -143,6 +157,7 @@ public sealed class ExtraShopService(
             var outcome =
                 _trunks.TryGetValue(offerId, out var trunk) ? ApplyTrunk(sessionId, offerId, trunk)
                 : _skills.TryGetValue(offerId, out var skill) ? ApplySkill(sessionId, skill, quantity)
+                : _editions.TryGetValue(offerId, out var edition) ? ApplyEdition(sessionId, offerId, edition)
                 : ApplyReputation(sessionId, _offers[offerId], quantity);
             if (outcome != ShopPurchaseOutcome.Success)
             {
@@ -181,6 +196,28 @@ public sealed class ExtraShopService(
 
         profile.PurchasedShopOffers ??= [];
         profile.PurchasedShopOffers.Add(offerId);
+
+        return ShopPurchaseOutcome.Success;
+    }
+
+    private ShopPurchaseOutcome ApplyEdition(MongoId sessionId, string offerId, EditionConfig config)
+    {
+        if (OwnsEdition(sessionId, offerId))
+        {
+            return ShopPurchaseOutcome.PurchaseLimitExceeded;
+        }
+
+        if (editions.Plan(sessionId, config.Edition) is not { } plan)
+        {
+            return ShopPurchaseOutcome.NotDeliverable;
+        }
+
+        if (!store.TrySpend(sessionId, config.Price))
+        {
+            return ShopPurchaseOutcome.InsufficientBalance;
+        }
+
+        editions.Upgrade(sessionId, config.Edition, plan, $"Purchased: {store.Localise($"offer.{offerId}.name")}");
 
         return ShopPurchaseOutcome.Success;
     }
@@ -300,6 +337,19 @@ public sealed class ExtraShopService(
             sessionId,
             new WsExpansionsBalance { EventType = NotificationEventType.UpdateAccountTarcoinBalance, Balance = store.GetBalance(sessionId) }
         );
+
+        if (_editions.TryGetValue(purchase.OfferId, out var upgraded))
+        {
+            // The game's own message for this: it asks the player to confirm, then connects again with the new profile
+            await SendAsync(
+                sessionId,
+                new WsExpansionsGameEditionUpgrade
+                {
+                    EventType = NotificationEventType.GameEditionUpgrade,
+                    EditionName = GameEditions.GameVersion(upgraded.Edition),
+                }
+            );
+        }
 
         return true;
     }

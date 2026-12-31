@@ -14,7 +14,7 @@ namespace ExpansionStorePlusPlus.Client;
 /// Shows league rewards bought in the shop as received in the league screen. The game itself only marks whole
 /// ranks, up to the highest one the player reached, and SPT has no ranks to reach.
 /// </summary>
-[BepInPlugin("com.goldini50.expansionstoreplusplus", "Goldini50-ExpansionStorePlusPlus", "1.0.0")]
+[BepInPlugin("com.goldini50.expansionstoreplusplus", "Goldini50-ExpansionStorePlusPlus", "1.1.0")]
 public sealed class LeagueMarksPlugin : BasePlugin
 {
     private static readonly HashSet<string> Received = [];

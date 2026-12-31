@@ -11,7 +11,7 @@ using SPTarkov.Server.Core.Services.Locales;
 
 namespace ExpansionStorePlusPlus;
 
-/// <summary>Adds the Fence tab, its cards and pictures to the built-in shop, in memory only.</summary>
+/// <summary>Adds the tabs, their cards and pictures to the built-in shop, in memory only.</summary>
 [Injectable(TypePriority = OnLoadOrder.PostLoad)]
 public sealed class ShopTabsLoader(
     ISptLogger<ShopTabsLoader> logger,
@@ -20,7 +20,8 @@ public sealed class ShopTabsLoader(
     TemplateTable templates,
     LocaleService locales,
     LocaleTable localeTable,
-    ExtraShopService shop
+    ExtraShopService shop,
+    GameEditions editions
 ) : IOnLoad
 {
     private const string TabId = "fe2ce0000000000000000001";
@@ -28,6 +29,8 @@ public sealed class ShopTabsLoader(
     private const string SkillsTabId = "fe2ce0000000000000000003";
     private const string SkillsPageId = "fe2ce0000000000000000004";
     private const string LeagueTabId = "fe2ce0000000000000000005";
+    private const string EditionsTabId = "fe2ce0000000000000000007";
+    private const string EditionsPageId = "fe2ce0000000000000000008";
 
     // The game gives the bas-relief of the last rank the name of the one before it
     private const string ConductorBasRelief = "6a91b64352bb89bd3602742f";
@@ -58,9 +61,15 @@ public sealed class ShopTabsLoader(
 
             var league = config.League.Count > 0 ? AddLeagueTab(config.League) : 0;
 
+            var sold = config.Editions.Where(entry => editions.Exists(entry.Edition)).OrderBy(entry => entry.Edition).ToList();
+            if (sold.Count > 0)
+            {
+                AddEditionsTab(sold);
+            }
+
             AddGameNames();
 
-            logger.Info($"[Expansion Store++] Added the Fence tab with {config.Offers.Count} reputation offer(s), {config.BtrTrunks.Count} BTR trunk(s), {config.Skills.Count} skill(s) and {league} league reward(s)");
+            logger.Info($"[Expansion Store++] Added the Fence tab with {config.Offers.Count} reputation offer(s), {config.BtrTrunks.Count} BTR trunk(s), {config.Skills.Count} skill(s), {league} league reward(s) and {sold.Count} game edition(s)");
         }
         catch (Exception ex)
         {
@@ -145,6 +154,37 @@ public sealed class ShopTabsLoader(
         }
 
         AddTab(page, SkillsTabId, "Skills", "Fähigkeiten", "skills-icon");
+    }
+
+    private void AddEditionsTab(List<EditionConfig> sold)
+    {
+        var page = new ShopPage { Id = new MongoId(EditionsPageId) };
+
+        for (var i = 0; i < sold.Count; i++)
+        {
+            // Four cards of the same size, or the usual places when there are fewer
+            AddEdition(page, sold[i], sold.Count == 4 ? ("1:2", i % 2 * 2, i / 2) : Tile(i, sold.Count));
+        }
+
+        AddTab(page, EditionsTabId, "Game Edition", "Spieledition", "edition-icon");
+    }
+
+    private void AddEdition(ShopPage page, EditionConfig config, (string Aspect, int X, int Y) tile)
+    {
+        var id = $"fe2ce000000000000000004{(int)config.Edition}";
+        var text = EditionTexts.All[config.Edition];
+        var rows = editions.StashRows(config.Edition);
+        var experience = editions.ExperienceBonus(config.Edition);
+
+        SetText($"offer.{id}.name", text.Name, text.NameGerman);
+        SetText($"offer.{id}.subtitle", $"10x{rows} stash, {text.Subtitle}", $"Lager 10x{rows}, {text.SubtitleGerman}");
+        SetText(
+            $"offer.{id}.description",
+            $"● Stash size 10x{rows};\n● +{experience}% raid experience;\n{text.Benefits}\n\nYou get everything your current edition doesn't have yet. Weapons, gear and money arrive by mail.\n\n● Bought once. Includes the smaller editions;\n● Your progress stays. The game reconnects after the purchase.",
+            $"● Lagergröße 10x{rows};\n● +{experience} % Raid-Erfahrung;\n{text.BenefitsGerman}\n\nDu bekommst alles, was deine aktuelle Edition noch nicht hat. Waffen, Ausrüstung und Geld kommen per Nachricht.\n\n● Einmaliger Kauf. Enthält die kleineren Editionen;\n● Dein Fortschritt bleibt. Das Spiel verbindet sich nach dem Kauf neu."
+        );
+        AddOffer(page, id, new ShopOfferItem { Type = ShopOfferItemType.GameEdition }, config.Price, false, $"edition-{config.Edition.ToString().ToLowerInvariant()}", tile);
+        shop.RegisterEdition(id, config);
     }
 
     private int AddLeagueTab(List<LeagueConfig> config)

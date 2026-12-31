@@ -42,6 +42,14 @@ public sealed record LeagueConfig
     public int Price { get; init; }
 }
 
+public sealed record EditionConfig
+{
+    /// <summary>LeftBehind, PrepareForEscape, EdgeOfDarkness or Unheard.</summary>
+    public GameEdition Edition { get; init; }
+
+    public int Price { get; init; }
+}
+
 public sealed record ModConfig
 {
     public const int MaxCards = 5;
@@ -59,6 +67,9 @@ public sealed record ModConfig
 
     /// <summary>League rewards, on a tab of their own. No tab when empty.</summary>
     public List<LeagueConfig> League { get; init; } = [];
+
+    /// <summary>Game editions, on a tab of their own. No tab when empty.</summary>
+    public List<EditionConfig> Editions { get; init; } = [];
 
     /// <summary>Read the config, throwing with a readable reason when a value can't be sold.</summary>
     public static ModConfig Load(string path)
@@ -115,6 +126,16 @@ public sealed record ModConfig
         if (config.League.DistinctBy(reward => reward.Id).Count() != config.League.Count)
         {
             throw new InvalidDataException("a \"league\" reward is listed twice");
+        }
+
+        if (config.Editions is null || config.Editions.Any(edition => edition is null || edition.Edition == GameEdition.Standard || edition.Price <= 0))
+        {
+            throw new InvalidDataException("every \"editions\" entry needs an \"edition\" above Standard and a \"price\" above 0");
+        }
+
+        if (config.Editions.DistinctBy(edition => edition.Edition).Count() != config.Editions.Count)
+        {
+            throw new InvalidDataException("an edition is listed twice in \"editions\"");
         }
 
         return config;
